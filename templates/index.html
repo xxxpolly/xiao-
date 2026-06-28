@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>食堂营业数据分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+        
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card .label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-card .sub-text {
+            color: #999;
+            font-size: 0.85em;
+            margin-top: 10px;
+        }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            min-height: 400px;
+        }
+        
+        .chart-card h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .chart-content {
+            width: 100%;
+            height: 350px;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .loading {
+            text-align: center;
+            color: #999;
+            padding: 50px;
+            font-size: 1.2em;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 页面头部 -->
+        <div class="header">
+            <h1>📊 食堂营业数据分析系统</h1>
+            <p>基于2026年3月份运营数据的深度分析</p>
+        </div>
+        
+        <!-- 统计数据卡片 -->
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="label">总营业额</div>
+                <div class="value" id="totalRevenue">¥ 加载中...</div>
+                <div class="sub-text">本月总计</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">总订单数</div>
+                <div class="value" id="totalOrders">加载中...</div>
+                <div class="sub-text">三个餐段</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">最忙餐段</div>
+                <div class="value" id="busiestPeriod">加载中...</div>
+                <div class="sub-text">订单数最多</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">最常见浪费</div>
+                <div class="value" id="topWaste">加载中...</div>
+                <div class="sub-text">浪费原因排行</div>
+            </div>
+        </div>
+        
+        <!-- 图表容器 -->
+        <div class="charts-container">
+            <!-- Q1: 三个餐段的订单数 -->
+            <div class="chart-card">
+                <h3>Q1 - 三个餐段订单分布</h3>
+                <div class="chart-content" id="chartQ1"></div>
+            </div>
+            
+            <!-- Q2: 浪费原因 -->
+            <div class="chart-card">
+                <h3>Q2 - 五种浪费原因统计</h3>
+                <div class="chart-content" id="chartQ2"></div>
+            </div>
+            
+            <!-- Q4: 销量前5 -->
+            <div class="chart-card">
+                <h3>Q4 - 销量TOP 5菜品</h3>
+                <div class="chart-content" id="chartQ4"></div>
+            </div>
+            
+            <!-- Q5: 档口营业额排名 -->
+            <div class="chart-card">
+                <h3>Q5 - 各档口营业额排名</h3>
+                <div class="chart-content" id="chartQ5"></div>
+            </div>
+            
+            <!-- Q6: 高销量高浪费菜品 -->
+            <div class="chart-card full-width">
+                <h3>Q6 - 高销量&高浪费菜品分析</h3>
+                <div class="chart-content" id="chartQ6" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 初始化所有图表
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+        });
+        
+        function loadData() {
+            // 加载Q1数据
+            fetch('/api/q1')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('totalOrders').textContent = data.total;
+                    document.getElementById('busiestPeriod').textContent = data.max_period;
+                    drawChart1(data.data);
+                });
+            
+            // 加载Q2数据
+            fetch('/api/q2')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        document.getElementById('topWaste').textContent = data[0].reason;
+                    }
+                    drawChart2(data);
+                });
+            
+            // 加载Q3数据
+            fetch('/api/q3')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('totalRevenue').textContent = 
+                        '¥ ' + data.total_revenue.toLocaleString('zh-CN', {minimumFractionDigits: 2});
+                });
+            
+            // 加载Q4数据
+            fetch('/api/q4')
+                .then(res => res.json())
+                .then(data => drawChart4(data));
+            
+            // 加载Q5数据
+            fetch('/api/q5')
+                .then(res => res.json())
+                .then(data => drawChart5(data));
+            
+            // 加载Q6数据
+            fetch('/api/q6')
+                .then(res => res.json())
+                .then(data => drawChart6(data));
+        }
+        
+        // Q1: 饼图 - 三个餐段订单分布
+        function drawChart1(data) {
+            const chart = echarts.init(document.getElementById('chartQ1'));
+            const option = {
+                tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                legend: { orient: 'bottom' },
+                series: [{
+                    name: '订单数',
+                    type: 'pie',
+                    radius: '50%',
+                    data: data.map(d => ({ value: d.count, name: d.meal_period })),
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }
+                }]
+            };
+            chart.setOption(option);
+        }
+        
+        // Q2: 柱状图 - 浪费原因
+        function drawChart2(data) {
+            const chart = echarts.init(document.getElementById('chartQ2'));
+            const colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#00f2fe'];
+            const option = {
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                xAxis: {
+                    type: 'category',
+                    data: data.map(d => d.reason),
+                    axisLabel: { interval: 0, rotate: 45 }
+                },
+                yAxis: { type: 'value' },
+                series: [{
+                    name: '次数',
+                    data: data.map(d => d.count),
+                    type: 'bar',
+                    itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, 
+                        [{offset: 0, color: colors[0]}, {offset: 1, color: colors[1]}]) }
+                }],
+                grid: { left: '3%', right: '4%', bottom: '20%', containLabel: true }
+            };
+            chart.setOption(option);
+        }
+        
+        // Q4: 横向柱状图 - 销量TOP 5
+        function drawChart4(data) {
+            const chart = echarts.init(document.getElementById('chartQ4'));
+            const option = {
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                xAxis: { type: 'value' },
+                yAxis: {
+                    type: 'category',
+                    data: data.map(d => d.name),
+                    axisLabel: { width: 100, overflow: 'truncate' }
+                },
+                series: [{
+                    name: '销量',
+                    data: data.map(d => d.quantity),
+                    type: 'bar',
+                    itemStyle: { 
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0,
+                            [{offset: 0, color: '#667eea'}, {offset: 1, color: '#764ba2'}])
+                    }
+                }],
+                grid: { left: '20%', right: '4%', bottom: '3%', top: '3%', containLabel: true }
+            };
+            chart.setOption(option);
+        }
+        
+        // Q5: 柱状图 - 档口营业额排名
+        function drawChart5(data) {
+            const chart = echarts.init(document.getElementById('chartQ5'));
+            const option = {
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
+                    formatter: '{b}<br/>{c} 元' },
+                xAxis: {
+                    type: 'category',
+                    data: data.map(d => d.name),
+                    axisLabel: { interval: 0, rotate: 45 }
+                },
+                yAxis: { type: 'value' },
+                series: [{
+                    name: '营业额(元)',
+                    data: data.map(d => d['金额']),
+                    type: 'bar',
+                    itemStyle: { 
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1,
+                            [{offset: 0, color: '#667eea'}, {offset: 1, color: '#764ba2'}])
+                    }
+                }],
+                grid: { left: '3%', right: '4%', bottom: '25%', containLabel: true }
+            };
+            chart.setOption(option);
+        }
+        
+        // Q6: 散点图 - 高销量高浪费分析
+        function drawChart6(data) {
+            const chart = echarts.init(document.getElementById('chartQ6'));
+            
+            const scatterData = data.map(d => [
+                d.sales_qty,          // X轴: 销量
+                d.waste_weight,        // Y轴: 浪费量
+                d.waste_rate           // 气泡大小: 浪费率
+            ]);
+            
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        if (params.componentSubType === 'scatter') {
+                            const idx = params.dataIndex;
+                            return data[idx].name + 
+                                '<br/>销量: ' + data[idx].sales_qty +
+                                '<br/>浪费量: ' + data[idx].waste_weight + ' g' +
+                                '<br/>浪费率: ' + data[idx].waste_rate + '%';
+                        }
+                    }
+                },
+                xAxis: {
+                    type: 'value',
+                    name: '销量',
+                    splitLine: { lineStyle: { type: 'dashed' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '浪费量(g)',
+                    splitLine: { lineStyle: { type: 'dashed' } }
+                },
+                series: [{
+                    name: '菜品',
+                    data: scatterData,
+                    type: 'scatter',
+                    symbolSize: function(val) {
+                        return Math.sqrt(val[2]) / 2;  // 浪费率作为气泡大小
+                    },
+                    itemStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 1,
+                            [{offset: 0, color: '#667eea'}, {offset: 1, color: '#f093fb'}])
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            formatter: function(params) {
+                                return data[params.dataIndex].name;
+                            },
+                            position: 'right'
+                        }
+                    }
+                }],
+                grid: { left: '10%', right: '10%', bottom: '15%', top: '10%', containLabel: true }
+            };
+            
+            chart.setOption(option);
+        }
+        
+        // 响应窗口大小变化
+        window.addEventListener('resize', function() {
+            ['chartQ1', 'chartQ2', 'chartQ4', 'chartQ5', 'chartQ6'].forEach(id => {
+                const chart = echarts.getInstanceByDom(document.getElementById(id));
+                if (chart) chart.resize();
+            });
+        });
+    </script>
+</body>
+</html>
